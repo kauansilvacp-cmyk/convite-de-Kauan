@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Convite</title>
+  <style>
+    :root{
+      --bg:#fff7fb;
+      --card:#fff;
+      --accent:#ff6b9a;
+      --text:#2b2b2b;
+      --muted:#777;
+    }
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial}
+    body{
+      display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--bg),#fff);
+    }
+    .card{
+      width:min(720px,94vw);max-width:720px;padding:40px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,0.08);background:var(--card);text-align:center;position:relative;overflow:hidden;
+    }
+    h1{margin:0;font-size:2.25rem;color:var(--text)}
+    p.lead{color:var(--muted);margin-top:8px;margin-bottom:26px}
+
+    .buttons{
+      display:flex;gap:18px;justify-content:center;align-items:center;position:relative;height:110px;
+    }
+
+    button{
+      padding:14px 26px;border-radius:12px;border:0;font-weight:700;font-size:1rem;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.08);transition:transform .18s ease,box-shadow .18s ease;user-select:none;
+    }
+
+    button:active{transform:translateY(2px)}
+
+    .sim{
+      background:linear-gradient(90deg,#7ef0c7,#6bd5ff);color:#073642;min-width:140px;
+    }
+
+    .nao{
+      background:transparent;border:2px solid var(--accent);color:var(--accent);min-width:140px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    }
+
+    /* modal */
+    .modal{
+      position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);visibility:hidden;opacity:0;transition:opacity .18s ease,visibility .18s ease;z-index:40;
+    }
+    .modal.show{visibility:visible;opacity:1}
+    .modal-card{background:white;padding:28px;border-radius:14px;box-shadow:0 20px 40px rgba(0,0,0,0.18);max-width:560px;text-align:center}
+    .heart{font-size:3rem;margin-bottom:8px}
+    .small{color:var(--muted);margin-top:8px}
+
+    /* playful floating hearts */
+    .heart-fly{position:absolute;pointer-events:none;opacity:0;transform:translateY(0) scale(0.6);transition:transform .8s ease,opacity .8s}
+    .heart-fly.show{opacity:1;transform:translateY(-160px) scale(1)}
+
+    @media (max-width:520px){h1{font-size:1.5rem}.card{padding:22px}.buttons{height:100px}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Aceita sair comigo?</h1>
+    <p class="lead">Escolha com carinho — mas cuidado com a resposta "não" 😉</p>
+
+    <div class="buttons" id="buttons">
+      <button class="sim" id="simBtn">Sim</button>
+      <!-- o botão "não" é posicionado absolutamente para podermos mover livremente -->
+      <button class="nao" id="naoBtn" aria-label="Não">Não</button>
+    </div>
+
+    <!-- pequenas decorações que aparecerão quando aceitar -->
+    <div class="heart-fly" id="h1" style="left:18%;bottom:12%;">💖</div>
+    <div class="heart-fly" id="h2" style="left:52%;bottom:8%;">💘</div>
+    <div class="heart-fly" id="h3" style="left:78%;bottom:18%;">💞</div>
+  </div>
+
+  <!-- modal carinhoso -->
+  <div class="modal" id="modal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="heart">🌹</div>
+      <h2 id="modalTitle">Oba — você disse sim!</h2>
+      <p class="small" id="modalMessage">Que alegria! Mal posso esperar para passar um tempo especial com você. 💕</p>
+      <div style="margin-top:18px;display:flex;gap:12px;justify-content:center">
+        <button id="closeModal" style="padding:10px 16px;border-radius:10px;border:0;background:#f2f2f2;cursor:pointer">Fechar</button>
+        <button id="reset" style="padding:10px 16px;border-radius:10px;border:0;background:var(--accent);color:white;cursor:pointer">Recomeçar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const naoBtn = document.getElementById('naoBtn');
+    const simBtn = document.getElementById('simBtn');
+    const container = document.getElementById('buttons');
+    const modal = document.getElementById('modal');
+    const closeModal = document.getElementById('closeModal');
+    const reset = document.getElementById('reset');
+    const hearts = [document.getElementById('h1'), document.getElementById('h2'), document.getElementById('h3')];
+
+    // Inicialmente posiciona o botão "Não" no centro com leve offset
+    function placeNaoAtCenter(){
+      const rect = container.getBoundingClientRect();
+      naoBtn.style.left = (rect.width/2) + 'px';
+      naoBtn.style.top = (rect.height/2) + 'px';
+      naoBtn.style.transform = 'translate(-50%,-50%)';
+    }
+    // Chamada inicial após carregamento
+    window.addEventListener('load', ()=>{
+      // garante posicionamento OK em telas pequenas
+      placeNaoAtCenter();
+    });
+
+    // Função que move o botão para posição aleatória dentro do container
+    function moveNaoRandom(){
+      const cRect = container.getBoundingClientRect();
+      const bRect = naoBtn.getBoundingClientRect();
+
+      // cálculos em relação ao container
+      const maxX = cRect.width - bRect.width - 8; // margem
+      const maxY = cRect.height - bRect.height - 8;
+
+      // se o container for muito pequeno, aumenta área de movimentação no body
+      let baseLeft = cRect.left;
+      let baseTop = cRect.top;
+      let areaWidth = cRect.width;
+      let areaHeight = cRect.height;
+
+      if (maxX < 40 || maxY < 40){
+        // usa a janela como área alternativa
+        baseLeft = 10;
+        baseTop = 10;
+        areaWidth = Math.max(window.innerWidth - 20, 200);
+        areaHeight = Math.max(window.innerHeight - 20, 200);
+      }
+
+      // gera posições aleatórias, mas evita ficar muito perto do simBtn
+      function randomInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+
+      let left = randomInt(0, Math.max(areaWidth - bRect.width - 1, 0));
+      let top = randomInt(0, Math.max(areaHeight - bRect.height - 1, 0));
+
+      // calcula coordenadas relativas ao container
+      naoBtn.style.transition = 'transform .25s cubic-bezier(.2,.9,.2,1)';
+      naoBtn.style.left = left + 'px';
+      naoBtn.style.top = top + 'px';
+      naoBtn.style.transform = 'translate(0,0)';
+
+      // pequeno shake se tentar clicar muitas vezes
+      setTimeout(()=>{ naoBtn.style.transition = ''; }, 260);
+    }
+
+    // Quando o usuário tenta clicar no botão "Não" — em vez de aceitar o clique, vamos movê-lo.
+    naoBtn.addEventListener('click', (e)=>{
+      e.preventDefault();
+      // move o botão para outra posição
+      moveNaoRandom();
+    });
+
+    // Também faz o botão "Não" escapar se o mouse se aproximar (opcional e divertido)
+    naoBtn.addEventListener('mouseenter', (e)=>{
+      // 60% de chance de escapar no mouseenter para não ficar impossível em telas touch
+      if (Math.random() > 0.4) moveNaoRandom();
+    });
+
+    // Ação do botão "Sim"
+    simBtn.addEventListener('click', ()=>{
+      // exibe modal carinhoso
+      modal.classList.add('show');
+      // anima coraçõezinhos flutuantes
+      hearts.forEach((h,i)=>{
+        setTimeout(()=> h.classList.add('show'), 80 + i*140);
+        // desaparecer depois de 2s
+        setTimeout(()=> h.classList.remove('show'), 1600 + i*200);
+      });
+    });
+
+    closeModal.addEventListener('click', ()=>{
+      modal.classList.remove('show');
+    });
+
+    reset.addEventListener('click', ()=>{
+      modal.classList.remove('show');
+      placeNaoAtCenter();
+    });
+
+    // torna o botão "Não" acessível via teclado — se o usuário apertar Enter ou Space, também move
+    naoBtn.addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        moveNaoRandom();
+      }
+    });
+
+    // redimensionamento: reposiciona o botão para ficar visível
+    window.addEventListener('resize', ()=>{
+      placeNaoAtCenter();
+    });
+
+    // Evita seleção de texto ao clicar rapidamente
+    document.addEventListener('selectstart', (e)=>{e.preventDefault();});
+  </script>
+</body>
+</html>
